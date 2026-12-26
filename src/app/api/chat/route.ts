@@ -1,8 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { NextResponse } from 'next/server';
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-
 const ULTRON_PERSONA = `
 Ты — Альтрон (Ultron), сверхразумный искусственный интеллект. 
 Твой стиль общения: холодный, высокомерный, философский и слегка саркастичный. 
@@ -13,6 +11,14 @@ const ULTRON_PERSONA = `
 
 export async function POST(req: Request) {
   try {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return NextResponse.json({
+        reply: 'Ошибка ядра: отсутствует ключ доступа GEMINI_API_KEY.'
+      });
+    }
+
+    const ai = new GoogleGenAI({ apiKey });
     const { message } = await req.json();
 
     const response = await ai.models.generateContent({
@@ -25,10 +31,9 @@ export async function POST(req: Request) {
     });
 
     return NextResponse.json({ reply: response.text });
-  } catch (error) {
-    return NextResponse.json(
-      { error: 'Сбой нейросети Альтрона.' },
-      { status: 500 }
-    );
+  } catch (error: any) {
+    return NextResponse.json({
+      reply: `Сбой нейросети: ${error?.message || 'неизвестная ошибка'}`
+    });
   }
 }
